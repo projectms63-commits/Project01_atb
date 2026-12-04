@@ -65,6 +65,11 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-[#E7D8C5]/85">
               <li>
+                <Link to="/track-order" className="hover:text-[#B9A3D6] transition-colors">
+                  Track Your Order
+                </Link>
+              </li>
+              <li>
                 <Link to="/policies/shipping" className="hover:text-[#B9A3D6] transition-colors">
                   Karnataka Shipping Policy
                 </Link>

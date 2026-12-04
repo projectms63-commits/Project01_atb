@@ -14,6 +14,8 @@ import CollectionsPage from './pages/CollectionsPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
+import OrderSuccessPage from './pages/OrderSuccessPage';
+import OrderTrackingPage from './pages/OrderTrackingPage';
 import CustomDesignsPage from './pages/CustomDesignsPage';
 import {
   LoginPage,
@@ -63,6 +65,15 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route
+                    path="/order-success/:orderId"
+                    element={
+                      <ProtectedRoute>
+                        <OrderSuccessPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/track-order" element={<OrderTrackingPage />} />
                   <Route path="/about" element={<AboutPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/policies/:type" element={<PolicyPage />} />
@@ -95,6 +106,14 @@ export default function App() {
                     element={
                       <ProtectedRoute>
                         <CustomerDashboardPage initialTab="orders" />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/account/orders/:orderId"
+                    element={
+                      <ProtectedRoute>
+                        <OrderTrackingPage />
                       </ProtectedRoute>
                     }
                   />

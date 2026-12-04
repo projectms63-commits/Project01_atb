@@ -225,10 +225,38 @@ const createAddress = asyncHandler(async (req, res) => {
     state: data.state,
   });
   if (!validation.serviceable) {
-    throw new AppError(validation.message, 400);
+    throw new AppError(validation.message, 400, {
+      code: validation.code,
+      validPostalLocation: validation.validPostalLocation,
+      city: validation.city,
+      district: validation.district,
+    });
   }
 
-  if (data.isDefault) {
+  // Prevent accidental exact duplicate address submissions
+  const duplicate = await prisma.address.findFirst({
+    where: {
+      userId: req.user.id,
+      pincode: data.pincode,
+      houseFlat: { equals: data.houseFlat, mode: 'insensitive' },
+      street: { equals: data.street, mode: 'insensitive' },
+      area: { equals: data.area, mode: 'insensitive' },
+    },
+  });
+  if (duplicate) {
+    return res.status(200).json({
+      success: true,
+      duplicate: true,
+      message: 'This address is already in your address book.',
+      address: duplicate,
+      shippingInfo: validation,
+    });
+  }
+
+  const existingCount = await prisma.address.count({ where: { userId: req.user.id } });
+  const shouldBeDefault = data.isDefault || existingCount === 0;
+
+  if (shouldBeDefault) {
     await prisma.address.updateMany({
       where: { userId: req.user.id },
       data: { isDefault: false },
@@ -240,11 +268,17 @@ const createAddress = asyncHandler(async (req, res) => {
       ...data,
       state: 'Karnataka',
       country: 'India',
+      isDefault: shouldBeDefault,
       userId: req.user.id,
     },
   });
 
-  res.status(201).json({ success: true, message: 'Address saved.', address, shippingInfo: validation });
+  res.status(201).json({
+    success: true,
+    message: 'Karnataka delivery address saved.',
+    address,
+    shippingInfo: validation,
+  });
 });
 
 const updateAddress = asyncHandler(async (req, res) => {
@@ -259,7 +293,7 @@ const updateAddress = asyncHandler(async (req, res) => {
     state: data.state,
   });
   if (!validation.serviceable) {
-    throw new AppError(validation.message, 400);
+    throw new AppError(validation.message, 400, { code: validation.code });
   }
 
   if (data.isDefault) {
@@ -274,7 +308,21 @@ const updateAddress = asyncHandler(async (req, res) => {
     data: { ...data, state: 'Karnataka', country: 'India' },
   });
 
-  res.json({ success: true, message: 'Address updated.', address });
+  res.json({ success: true, message: 'Address updated.', address, shippingInfo: validation });
+});
+
+const setDefaultAddress = asyncHandler(async (req, res) => {
+  const existing = await prisma.address.findFirst({
+    where: { id: req.params.id, userId: req.user.id },
+  });
+  if (!existing) throw new AppError('Address not found.', 404);
+
+  await prisma.$transaction([
+    prisma.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } }),
+    prisma.address.update({ where: { id: existing.id }, data: { isDefault: true } }),
+  ]);
+
+  res.json({ success: true, message: 'Default delivery address updated.' });
 });
 
 const deleteAddress = asyncHandler(async (req, res) => {
@@ -284,6 +332,16 @@ const deleteAddress = asyncHandler(async (req, res) => {
   if (!existing) throw new AppError('Address not found.', 404);
 
   await prisma.address.delete({ where: { id: existing.id } });
+
+  if (existing.isDefault) {
+    const nextAddr = await prisma.address.findFirst({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (nextAddr) {
+      await prisma.address.update({ where: { id: nextAddr.id }, data: { isDefault: true } });
+    }
+  }
   res.json({ success: true, message: 'Address removed.' });
 });
 
@@ -324,6 +382,7 @@ module.exports = {
   getAddresses,
   createAddress,
   updateAddress,
+  setDefaultAddress,
   deleteAddress,
   getNotifications,
   markNotificationRead,

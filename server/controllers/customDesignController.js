@@ -372,7 +372,26 @@ const convertCustomRequestToOrder = asyncHandler(async (req, res) => {
       paymentStatus: 'PENDING',
       paymentMethod: 'COD',
       customRequestMongoId: String(request._id),
+      hasCustomItems: true,
       estimatedDelivery: `Estimated ${request.quotation.productionDays || 7} crafting days + 2–4 delivery days in Karnataka`,
+      statusHistory: {
+        create: [
+          {
+            previousStatus: null,
+            newStatus: 'ORDER_PLACED',
+            remarks: `Order created from custom design request ${request.requestCode}.`,
+            updatedBy: req.user.name,
+            updatedByRole: 'ADMIN',
+          },
+          {
+            previousStatus: 'ORDER_PLACED',
+            newStatus: 'IN_PRODUCTION',
+            remarks: 'Assigned to Bengaluru studio artisans for bespoke crafting.',
+            updatedBy: req.user.name,
+            updatedByRole: 'ADMIN',
+          },
+        ],
+      },
       items: {
         create: [
           {

@@ -48,7 +48,7 @@ function welcomeTemplate({ name }) {
   );
 }
 
-function orderConfirmationTemplate({ name, orderNumber, totalAmount, paymentMethod, items = [], address }) {
+function orderConfirmationTemplate({ name, orderNumber, orderId, totalAmount, paymentMethod, paymentStatus, items = [], address, trackingUrl }) {
   const rows = items
     .map(
       (it) => `<tr>
@@ -61,14 +61,19 @@ function orderConfirmationTemplate({ name, orderNumber, totalAmount, paymentMeth
   return wrapLayout(
     `Order Confirmed — ${orderNumber}`,
     `<h2 style="font-family:'Playfair Display',Georgia,serif;color:#332C38;margin-top:0;">Thank you for your order, ${name}</h2>
-    <p style="color:#887F8E;">Your order <strong style="color:#9277B7;">${orderNumber}</strong> has been received and confirmed.</p>
+    <p style="color:#887F8E;">Your order <strong style="color:#9277B7;">${orderNumber}</strong> has been placed and confirmed.</p>
     <table width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;font-size:14px;">${rows}
       <tr>
-        <td style="padding-top:12px;font-weight:700;">Total Paid (${paymentMethod})</td>
+        <td style="padding-top:12px;font-weight:700;">Total (${paymentMethod} • ${paymentStatus || 'CONFIRMED'})</td>
         <td align="right" style="padding-top:12px;font-weight:700;color:#9277B7;font-size:16px;">₹${totalAmount}</td>
       </tr>
     </table>
-    <p style="font-size:13px;color:#887F8E;"><strong>Delivery Address:</strong> ${address?.houseFlat || ''}, ${address?.street || ''}, ${address?.area || ''}, ${address?.city || ''}, ${address?.district || ''}, Karnataka - ${address?.pincode || ''}</p>`
+    <p style="font-size:13px;color:#887F8E;"><strong>Delivery Address:</strong> ${address?.houseFlat || ''}, ${address?.street || ''}, ${address?.area || ''}, ${address?.city || ''}, ${address?.district || ''}, Karnataka - ${address?.pincode || ''}</p>
+    ${
+      trackingUrl
+        ? `<p style="margin:24px 0;"><a href="${trackingUrl}" style="background:#9277B7;color:#FFFEFC;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;font-size:13px;">Track Your Order</a></p>`
+        : ''
+    }`
   );
 }
 
@@ -111,17 +116,23 @@ function quotationSentTemplate({ name, requestCode, quotation }) {
   );
 }
 
-function orderStatusUpdateTemplate({ name, orderNumber, status, trackingNumber, dispatchCourier }) {
+function orderStatusUpdateTemplate({ name, orderNumber, status, remarks, trackingNumber, dispatchCourier, trackingUrl }) {
   return wrapLayout(
-    `Order Update — ${orderNumber}`,
+    `Order ${status.replace(/_/g, ' ')} — ${orderNumber}`,
     `<h2 style="font-family:'Playfair Display',Georgia,serif;color:#332C38;margin-top:0;">Order Status Updated</h2>
     <p style="color:#332C38;">Dear ${name}, your order <strong>${orderNumber}</strong> is now <strong style="color:#9277B7;">${status.replace(/_/g, ' ')}</strong>.</p>
+    ${remarks ? `<p style="font-size:13px;color:#887F8E;margin-top:8px;"><strong>Studio Remarks:</strong> ${remarks}</p>` : ''}
     ${
       trackingNumber
         ? `<div style="background:#F8F3EA;padding:16px;border-radius:10px;border:1px solid #E7D8C5;margin:16px 0;">
             <p style="margin:4px 0;"><strong>Courier Partner:</strong> ${dispatchCourier || 'Karnataka Express Courier'}</p>
             <p style="margin:4px 0;"><strong>Tracking Number:</strong> ${trackingNumber}</p>
           </div>`
+        : ''
+    }
+    ${
+      trackingUrl
+        ? `<p style="margin:24px 0;"><a href="${trackingUrl}" style="background:#9277B7;color:#FFFEFC;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;font-size:13px;">Track Live Timeline</a></p>`
         : ''
     }`
   );

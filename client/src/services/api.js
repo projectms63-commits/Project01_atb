@@ -43,6 +43,7 @@ export const authAPI = {
   getAddresses: () => api.get('/auth/addresses').then((r) => r.data),
   createAddress: (payload) => api.post('/auth/addresses', payload).then((r) => r.data),
   updateAddress: (id, payload) => api.put(`/auth/addresses/${id}`, payload).then((r) => r.data),
+  setDefaultAddress: (id) => api.patch(`/auth/addresses/${id}/default`).then((r) => r.data),
   deleteAddress: (id) => api.delete(`/auth/addresses/${id}`).then((r) => r.data),
   getNotifications: () => api.get('/auth/notifications').then((r) => r.data),
   markNotificationRead: (id) => api.patch(`/auth/notifications/${id}/read`).then((r) => r.data),
@@ -73,12 +74,15 @@ export const cartAPI = {
 
 export const shippingAPI = {
   validate: (payload) => api.post('/shipping/validate', payload).then((r) => r.data),
+  lookup: (pincode, subtotal = 0) =>
+    api.get(`/shipping/lookup/${pincode}`, { params: { subtotal } }).then((r) => r.data),
   getServiceablePincodes: (params) =>
     api.get('/shipping/serviceable-pincodes', { params }).then((r) => r.data),
 };
 
 export const orderAPI = {
   simulatePayment: (payload) => api.post('/payments/simulate', payload).then((r) => r.data),
+  getMyPayments: () => api.get('/payments/my-payments').then((r) => r.data),
   getPayment: (id) => api.get(`/payments/${id}`).then((r) => r.data),
   getMyOrders: () => api.get('/orders/my-orders').then((r) => r.data),
   getOrder: (id) => api.get(`/orders/${id}`).then((r) => r.data),
@@ -144,8 +148,12 @@ export const adminAPI = {
   createShippingZone: (payload) => api.post('/admin/shipping/zones', payload).then((r) => r.data),
   updateShippingZone: (id, payload) => api.put(`/admin/shipping/zones/${id}`, payload).then((r) => r.data),
   createPincode: (payload) => api.post('/admin/shipping/pincodes', payload).then((r) => r.data),
+  bulkImportPincodes: (payload) => api.post('/admin/shipping/pincodes/bulk-import', payload).then((r) => r.data),
   updatePincode: (id, payload) => api.put(`/admin/shipping/pincodes/${id}`, payload).then((r) => r.data),
+  togglePincode: (id, isServiceable) =>
+    api.patch(`/admin/shipping/pincodes/${id}/toggle`, { isServiceable }).then((r) => r.data),
   deletePincode: (id) => api.delete(`/admin/shipping/pincodes/${id}`).then((r) => r.data),
+  getPincodeAudit: () => api.get('/admin/shipping/audit').then((r) => r.data),
 
   getReviews: () => api.get('/admin/reviews').then((r) => r.data),
   toggleReview: (id, isApproved) => api.patch(`/admin/reviews/${id}`, { isApproved }).then((r) => r.data),

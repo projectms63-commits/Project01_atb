@@ -19,8 +19,9 @@ All responses use standard JSON format:
 - `GET /api/auth/me` *(Auth)* — Fetch authenticated user, addresses, and counts.
 - `PUT /api/auth/profile` *(Auth)* — Update name & phone.
 - `GET /api/auth/addresses` *(Auth)* — List saved addresses.
-- `POST /api/auth/addresses` *(Auth)* — Save verified Karnataka address (rejects non-Karnataka PINs/states).
+- `POST /api/auth/addresses` *(Auth)* — Save verified Karnataka address (`HOME \| WORK \| OTHER`, rejects non-Karnataka/inactive/unverified PINs).
 - `PUT /api/auth/addresses/:id` *(Auth)* — Update saved Karnataka address.
+- `PATCH /api/auth/addresses/:id/default` *(Auth)* — Set default Karnataka delivery address.
 - `DELETE /api/auth/addresses/:id` *(Auth)* — Delete saved address.
 - `GET /api/auth/notifications` *(Auth)* — Fetch user notifications.
 - `PATCH /api/auth/notifications/:id/read` & `PATCH /api/auth/notifications/read-all` *(Auth)*.
@@ -43,15 +44,17 @@ All responses use standard JSON format:
 - `GET /api/wishlist`, `POST /api/wishlist/:productId`, `DELETE /api/wishlist/:productId`.
 
 ## Karnataka Shipping
-- `POST /api/shipping/validate` — Validate `{ pincode, state, subtotal }` strictly against Karnataka serviceable PINs; returns shipping fee & delivery estimate.
-- `GET /api/shipping/serviceable-pincodes` — Searchable directory of serviceable Karnataka PIN codes & zones.
+- `POST /api/shipping/validate` — Validate `{ pincode, state, subtotal }` separating India Post Karnataka postal location verification from admin delivery serviceability.
+- `GET /api/shipping/lookup/:pincode` — Fast postal lookup returning verified city/area/district/state and delivery eligibility for live address auto-fill.
+- `GET /api/shipping/serviceable-pincodes` — Paginated, filterable directory of Karnataka PIN codes & zones (`search`, `district`, `city`, `status`).
 
 ## Orders & Simulated Payments *(Auth)*
-- `POST /api/payments/simulate` — Authoritative idempotent checkout supporting `UPI_SIMULATED`, `CARD_SIMULATED`, `COD`, and scenarios `SUCCESS`, `FAILURE`, `CANCELLED`.
+- `POST /api/payments/simulate` — Authoritative idempotent ARCHITHA Demo Payment checkout (`UPI_SIMULATED`, `CARD_SIMULATED`, `COD`; `SUCCESS`, `FAILURE`, `CANCELLED`).
+- `GET /api/payments/my-payments` — Authenticated customer's simulated payment history.
 - `POST /api/orders` — Direct order creation endpoint (delegates to order/payment service).
-- `GET /api/payments/:id` — Fetch demo payment record.
-- `GET /api/orders/my-orders` — Customer order history.
-- `GET /api/orders/:id` — Detailed order by UUID or order number (`ARC-2026-...`).
+- `GET /api/payments/:id` — Fetch demo payment record (strictly owner or admin).
+- `GET /api/orders/my-orders` — Customer order history including `statusHistory`.
+- `GET /api/orders/:id` — Detailed order + `OrderStatusHistory` timeline by UUID or order number (`ARC-2026-...`), strictly restricted to owner or admin.
 - `PATCH /api/orders/:id/cancel` — Cancel eligible order and atomically restore stock.
 
 ## Custom Design Requests *(Auth + MongoDB)*
@@ -74,7 +77,7 @@ All responses use standard JSON format:
 - `GET /api/admin/payments`.
 - `GET /api/admin/custom-designs`, `PATCH /api/admin/custom-designs/:id`, `POST /api/admin/custom-designs/:id/notes`, `POST /api/admin/custom-designs/:id/convert-to-order`.
 - `GET /api/admin/shipping/zones`, `POST /api/admin/shipping/zones`, `PUT /api/admin/shipping/zones/:id`.
-- `POST /api/admin/shipping/pincodes`, `PUT /api/admin/shipping/pincodes/:id`, `DELETE /api/admin/shipping/pincodes/:id`.
+- `POST /api/admin/shipping/pincodes`, `POST /api/admin/shipping/pincodes/bulk-import`, `PUT /api/admin/shipping/pincodes/:id`, `PATCH /api/admin/shipping/pincodes/:id/toggle`, `DELETE /api/admin/shipping/pincodes/:id`, `GET /api/admin/shipping/audit`.
 - `GET /api/admin/reviews`, `PATCH /api/admin/reviews/:id`, `DELETE /api/admin/reviews/:id`.
 - `GET /api/admin/coupons`, `POST /api/admin/coupons`, `DELETE /api/admin/coupons/:id`.
 - `GET /api/admin/settings`, `PUT /api/admin/settings`.

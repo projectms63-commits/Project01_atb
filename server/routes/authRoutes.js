@@ -18,6 +18,7 @@ router.put('/profile', requireAuth, authCtrl.updateProfile);
 router.get('/addresses', requireAuth, authCtrl.getAddresses);
 router.post('/addresses', requireAuth, authCtrl.createAddress);
 router.put('/addresses/:id', requireAuth, authCtrl.updateAddress);
+router.patch('/addresses/:id/default', requireAuth, authCtrl.setDefaultAddress);
 router.delete('/addresses/:id', requireAuth, authCtrl.deleteAddress);
 
 router.get('/notifications', requireAuth, authCtrl.getNotifications);

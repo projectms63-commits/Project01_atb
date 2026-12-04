@@ -6,6 +6,7 @@ const DesignTemplate = require('../models/DesignTemplate');
 const { CustomDesignRequest } = require('../models/CustomDesignRequest');
 const CustomProductionNote = require('../models/CustomProductionNote');
 const { CATEGORIES, buildProductsCatalog } = require('./productCatalogData');
+const { seedKarnatakaPincodes } = require('./seedKarnatakaPincodes');
 const logger = require('../utils/logger');
 
 function slugify(text) {
@@ -277,40 +278,9 @@ async function seedAll() {
     },
   });
 
-  console.log('2. Seeding Karnataka Shipping Zones & Serviceable PIN Codes...');
-  for (const z of KARNATAKA_ZONES) {
-    const zone = await prisma.shippingZone.upsert({
-      where: { name: z.name },
-      update: {
-        baseShippingFee: z.baseShippingFee,
-        freeShippingThreshold: z.freeShippingThreshold,
-        estimatedDaysMin: z.estimatedDaysMin,
-        estimatedDaysMax: z.estimatedDaysMax,
-      },
-      create: {
-        name: z.name,
-        state: 'Karnataka',
-        baseShippingFee: z.baseShippingFee,
-        freeShippingThreshold: z.freeShippingThreshold,
-        estimatedDaysMin: z.estimatedDaysMin,
-        estimatedDaysMax: z.estimatedDaysMax,
-      },
-    });
-
-    for (const p of z.pincodes) {
-      await prisma.serviceablePincode.upsert({
-        where: { pincode: p.pincode },
-        update: { city: p.city, district: p.district, zoneId: zone.id, isActive: true },
-        create: {
-          pincode: p.pincode,
-          city: p.city,
-          district: p.district,
-          state: 'Karnataka',
-          zoneId: zone.id,
-        },
-      });
-    }
-  }
+  console.log('2. Seeding Authoritative India Post Karnataka Shipping Zones & Serviceable PIN Codes...');
+  const pinSummary = await seedKarnatakaPincodes();
+  console.log(`   -> ${pinSummary.totalInDb} Karnataka PIN codes loaded (${pinSummary.activeServiceable} active, ${pinSummary.inactivePostal} non-delivery/paused)`);
 
   console.log('3. Seeding Users (Admin + Demo Karnataka Customers)...');
   const adminHash = await bcrypt.hash('Admin@Architha2026', 12);

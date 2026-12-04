@@ -1,5 +1,6 @@
 const { sendMail } = require('../config/mailer');
 const { prisma } = require('../config/postgres');
+const env = require('../config/env');
 const templates = require('../utils/emailTemplates');
 const logger = require('../utils/logger');
 
@@ -31,12 +32,13 @@ async function notifyRegistration(user) {
 }
 
 async function notifyOrderConfirmed(user, order, items) {
+  const trackingUrl = `${env.clientUrl}/account/orders/${order.id}`;
   await createNotification({
     userId: user.id,
     title: `Order ${order.orderNumber} Confirmed`,
-    message: `Your order of ₹${order.totalAmount} has been confirmed.`,
+    message: `Your order of ₹${order.totalAmount} has been placed and confirmed.`,
     type: 'ORDER',
-    link: `/account/orders`,
+    link: `/account/orders/${order.id}`,
   });
   return sendMail({
     to: user.email,
@@ -44,10 +46,13 @@ async function notifyOrderConfirmed(user, order, items) {
     html: templates.orderConfirmationTemplate({
       name: user.name,
       orderNumber: order.orderNumber,
+      orderId: order.id,
       totalAmount: order.totalAmount,
       paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
       items,
       address: order.addressSnapshot,
+      trackingUrl,
     }),
   });
 }
@@ -114,15 +119,18 @@ async function notifyQuotationSent(request) {
   });
 }
 
-async function notifyOrderStatusUpdated(user, order) {
+async function notifyOrderStatusUpdated(user, order, remarks = '') {
+  const trackingUrl = `${env.clientUrl}/account/orders/${order.id}`;
   await createNotification({
     userId: user.id,
     title: `Order ${order.orderNumber} — ${order.status.replace(/_/g, ' ')}`,
-    message: order.trackingNumber
-      ? `Dispatched via ${order.dispatchCourier || 'Courier'} (Tracking: ${order.trackingNumber}).`
+    message: remarks
+      ? remarks
+      : order.trackingNumber
+      ? `Shipped via ${order.dispatchCourier || 'Courier'} (Tracking: ${order.trackingNumber}).`
       : `Your order status has been updated to ${order.status.replace(/_/g, ' ')}.`,
     type: 'ORDER',
-    link: '/account/orders',
+    link: `/account/orders/${order.id}`,
   });
   return sendMail({
     to: user.email,
@@ -131,8 +139,10 @@ async function notifyOrderStatusUpdated(user, order) {
       name: user.name,
       orderNumber: order.orderNumber,
       status: order.status,
+      remarks,
       trackingNumber: order.trackingNumber,
       dispatchCourier: order.dispatchCourier,
+      trackingUrl,
     }),
   });
 }

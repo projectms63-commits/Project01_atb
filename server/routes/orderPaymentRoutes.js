@@ -14,6 +14,7 @@ router.patch('/orders/:id/cancel', ...guard, opCtrl.cancelMyOrder);
 
 // Simulated Payments
 router.post('/payments/simulate', ...guard, opCtrl.simulatePayment);
+router.get('/payments/my-payments', ...guard, opCtrl.getMyPayments);
 router.get('/payments/:id', ...guard, opCtrl.getPaymentById);
 
 module.exports = router;

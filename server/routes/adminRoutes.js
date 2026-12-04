@@ -49,8 +49,11 @@ router.get('/shipping/zones', shipCtrl.getAdminShippingZones);
 router.post('/shipping/zones', shipCtrl.createShippingZone);
 router.put('/shipping/zones/:id', shipCtrl.updateShippingZone);
 router.post('/shipping/pincodes', shipCtrl.createServiceablePincode);
+router.post('/shipping/pincodes/bulk-import', shipCtrl.bulkImportPincodes);
 router.put('/shipping/pincodes/:id', shipCtrl.updateServiceablePincode);
+router.patch('/shipping/pincodes/:id/toggle', shipCtrl.toggleServiceablePincode);
 router.delete('/shipping/pincodes/:id', shipCtrl.deleteServiceablePincode);
+router.get('/shipping/audit', shipCtrl.getPincodeAuditLogs);
 
 // Reviews, Coupons & Store Settings
 router.get('/reviews', adminCtrl.getAdminReviews);

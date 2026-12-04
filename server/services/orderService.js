@@ -42,7 +42,11 @@ async function executeSimulatedPaymentAndOrder({
     where: { idempotencyKey },
     include: {
       order: {
-        include: { items: true },
+        include: {
+          items: true,
+          payments: true,
+          statusHistory: { orderBy: { createdAt: 'asc' } },
+        },
       },
     },
   });
@@ -212,7 +216,9 @@ async function executeSimulatedPaymentAndOrder({
       },
     });
 
-    await notifyPaymentResult(user, failedPayment, null);
+    notifyPaymentResult(user, failedPayment, null).catch((err) =>
+      logger.warn('Failed payment notification error', { message: err.message })
+    );
     return {
       duplicate: false,
       payment: failedPayment,
@@ -256,6 +262,41 @@ async function executeSimulatedPaymentAndOrder({
       }
     }
 
+    const hasCustomItems =
+      Boolean(customRequestDoc) ||
+      orderItemsInput.some((i) => i.productType !== 'READY_MADE' || Boolean(i.customConfigMongoId));
+
+    const initialStatus = customRequestDoc ? 'IN_PRODUCTION' : 'CONFIRMED';
+
+    const initialHistory = [
+      {
+        previousStatus: null,
+        newStatus: 'ORDER_PLACED',
+        remarks: 'Order placed via ARCHITHA checkout.',
+        updatedBy: user.name,
+        updatedByRole: 'CUSTOMER',
+      },
+      {
+        previousStatus: 'ORDER_PLACED',
+        newStatus: 'CONFIRMED',
+        remarks:
+          paymentMethod === 'COD'
+            ? 'Cash on Delivery order confirmed. Payment remains pending until Karnataka doorstep delivery.'
+            : `ARCHITHA Demo Payment confirmed (${transactionId}).`,
+        updatedBy: 'System',
+        updatedByRole: 'SYSTEM',
+      },
+    ];
+    if (customRequestDoc) {
+      initialHistory.push({
+        previousStatus: 'CONFIRMED',
+        newStatus: 'IN_PRODUCTION',
+        remarks: `Linked bespoke design request ${customRequestDoc.requestCode} queued for Bengaluru studio crafting.`,
+        updatedBy: 'System',
+        updatedByRole: 'SYSTEM',
+      });
+    }
+
     const addressSnapshot = {
       fullName: resolvedAddress.fullName,
       phone: resolvedAddress.phone,
@@ -268,6 +309,7 @@ async function executeSimulatedPaymentAndOrder({
       state: 'Karnataka',
       country: 'India',
       pincode: resolvedAddress.pincode,
+      addressType: resolvedAddress.addressType || 'HOME',
     };
 
     const createdOrder = await tx.order.create({
@@ -282,17 +324,24 @@ async function executeSimulatedPaymentAndOrder({
         taxAmount,
         totalAmount,
         couponCode: appliedCoupon?.code || null,
-        status: customRequestDoc ? 'IN_PRODUCTION' : 'CONFIRMED',
+        status: initialStatus,
         paymentStatus: paymentMethod === 'COD' ? 'PENDING' : 'PAID',
         paymentMethod,
         customRequestMongoId: customRequestDoc ? String(customRequestDoc._id) : null,
+        hasCustomItems,
         estimatedDelivery: shippingValidation?.estimatedDeliveryText || '3–5 business days within Karnataka',
         notes: notes || null,
         items: {
           create: orderItemsInput,
         },
+        statusHistory: {
+          create: initialHistory,
+        },
       },
-      include: { items: true },
+      include: {
+        items: true,
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
     });
 
     // Deduct stock and record immutable audit trail in InventoryMovement
@@ -391,9 +440,13 @@ async function executeSimulatedPaymentAndOrder({
     }
   }
 
-  // 7. Send confirmation notifications & emails asynchronously
-  await notifyOrderConfirmed(user, order, order.items);
-  await notifyPaymentResult(user, payment, order.orderNumber);
+  // 7. Send confirmation notifications & emails asynchronously (NEVER block order creation on email errors)
+  notifyOrderConfirmed(user, order, order.items).catch((err) =>
+    logger.warn('Order confirmation email/notification warning', { message: err.message })
+  );
+  notifyPaymentResult(user, payment, order.orderNumber).catch((err) =>
+    logger.warn('Payment result email/notification warning', { message: err.message })
+  );
 
   return {
     duplicate: false,

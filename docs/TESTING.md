@@ -27,7 +27,17 @@ Covers all 27 end-to-end backend workflows plus security RBAC, idempotency, Karn
 | 27 | Admin Karnataka Shipping PIN management (rejects non-Karnataka PIN `110001`, adds/deletes Karnataka PIN) |
 | DG | Dual-DB graceful degradation (MongoDB disconnected → PG catalog returns `200`, health returns `degraded`, Mongo endpoints return clean `503`) |
 
-## 2. Frontend Build Verification
+## 2. Phase 10 Checkout, PIN 560045, Demo Payment & Order Tracking Suite (`server/tests/checkoutTracking.test.js`)
+
+Verifies all 8 Phase 10 verification groups against live PostgreSQL + MongoDB Atlas:
+- **TEST 1**: PIN `560045` India Post verification (`Bengaluru`, `Arabic College`, `Bengaluru Urban`), full Address CRUD (create/read/edit/set-default/delete + `addressType`), rejection of non-Karnataka PIN (`400001`), malformed PIN (`56A04`), unverified PIN (`569999`), and admin-deactivated Karnataka PIN (`570004` → `validPostalLocation: true`, `serviceable: false`, `TEMPORARILY_UNSERVICEABLE`).
+- **TEST 2–4**: UPI Demo failure & card cancellation (zero orders created, zero inventory deducted), UPI Demo success (`DEMO-UPI-...`, `PAID`, `CONFIRMED`, `OrderStatusHistory` created), duplicate idempotency submission (returns original order, single stock deduction), and `GET /api/payments/my-payments`.
+- **TEST 5**: Cash on Delivery (`paymentMethod: COD`, `paymentStatus: PENDING`, `status: CONFIRMED`).
+- **TEST 6**: Admin status progression (`PROCESSING` → `SHIPPED` with courier, tracking reference & remarks) persisted to `OrderStatusHistory` and synced live on customer tracking by ID and Order Number.
+- **TEST 7**: Strict authorization (Customer 2 receives `403` attempting to view Customer 1's order; customers receive `403` on admin order/shipping routes).
+- **TEST 8**: PostgreSQL (`Order`, `OrderItem`, `Payment`, `InventoryMovement`, `OrderStatusHistory`, `ServiceablePincodeAudit`), CSV bulk PIN import (skipping non-Karnataka PINs), and MongoDB `ProductConfigurations.linkedOrderId` cross-DB consistency.
+
+## 3. Frontend Build Verification
 
 ```bash
 npm --prefix client run build

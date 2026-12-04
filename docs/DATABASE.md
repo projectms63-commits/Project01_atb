@@ -7,7 +7,7 @@ PostgreSQL serves as the primary relational, ACID-compliant database.
 | # | Model | Purpose & Key Constraints |
 |---|---|---|
 | 1 | `User` | Customer & Admin identities (`email` unique, `role` enum `CUSTOMER \| ADMIN`, bcrypt hash, reset tokens) |
-| 2 | `Address` | Indian format addresses defaulting to `Karnataka`, `India` with 6-digit `pincode` index |
+| 2 | `Address` | Indian format addresses defaulting to `Karnataka`, `India` with `addressType` (`HOME \| WORK \| OTHER`), default flag & 6-digit `pincode` index |
 | 3 | `Category` | 6 curated bangle collections (`name`, `slug` unique, `displayOrder`) |
 | 4 | `Product` | Core SKU catalog (`name`, `slug`, `sku` unique, INR `price`/`discountPrice`, `productType`, sizes, `mongoSpecId`) |
 | 5 | `ProductVariant` | Optional size/colour SKU variants (`[productId, size, color]` unique) |
@@ -22,10 +22,12 @@ PostgreSQL serves as the primary relational, ACID-compliant database.
 | 14 | `Coupon` | Percentage/flat INR promotional rules with minimum order, caps, validity windows, usage counts |
 | 15 | `Review` | Product ratings (`1–5`), verified purchase indicator, moderation flag (`[userId, productId]` unique) |
 | 16 | `ShippingZone` | Karnataka regional zones (`Bengaluru Metropolitan`, `South & Central Karnataka`, `Coastal & North Karnataka`) |
-| 17 | `ServiceablePincode` | Active Karnataka PIN codes (`pincode` unique, `city`, `district`, `state="Karnataka"`) |
-| 18 | `StoreSettings` | Singleton (`id="default"`) storing brand metadata, standard sizes, policies, and tax rate |
-| 19 | `Notification` | In-app customer notifications for orders, payments, and custom quotations |
-| 20 | `NewsletterSubscriber` | Email newsletter opt-ins from storefront footer/homepage |
+| 17 | `ServiceablePincode` | 1,348 authoritative India Post Karnataka PIN codes (`pincode` unique, `city`, `area`, `district`, `state="Karnataka"`, `country`, `isServiceable`, `deliveryCharge`, `estimatedDeliveryDays`) |
+| 18 | `ServiceablePincodeAudit` | Admin audit log tracking PIN creation, edits, activation/deactivation toggles, CSV bulk imports, and deletions |
+| 19 | `OrderStatusHistory` | Immutable timeline audit trail per order (`orderId`, `previousStatus`, `newStatus`, `remarks`, `updatedBy`, `updatedByRole`, `createdAt`) |
+| 20 | `StoreSettings` | Singleton (`id="default"`) storing brand metadata, standard sizes, policies, and tax rate |
+| 21 | `Notification` | In-app customer notifications for orders, payments, and custom quotations |
+| 22 | `NewsletterSubscriber` | Email newsletter opt-ins from storefront footer/homepage |
 
 ## 2. MongoDB Atlas Collections (Mongoose ODM — `server/models/`)
 

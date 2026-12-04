@@ -14,17 +14,22 @@ import {
   XCircle,
   Truck,
   MessageSquare,
+  Pencil,
+  ArrowRight,
+  Star,
 } from 'lucide-react';
 import { authAPI, orderAPI, customDesignAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import ProductCard from '../../components/shop/ProductCard';
+import KarnatakaAddressForm from '../../components/common/KarnatakaAddressForm';
 import { SilkSpinner } from '../../components/common/HeritageMotifs';
 import {
   formatINR,
   formatDate,
   formatDateTime,
+  ORDER_STATUS_LABELS,
   ORDER_STATUS_STYLES,
   CUSTOM_STATUS_STYLES,
   resolveImageUrl,
@@ -54,20 +59,7 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
   const [profileForm, setProfileForm] = useState({ name: '', phone: '' });
   const [addresses, setAddresses] = useState([]);
   const [showAddAddr, setShowAddAddr] = useState(false);
-  const [addrForm, setAddrForm] = useState({
-    fullName: '',
-    phone: '',
-    houseFlat: '',
-    street: '',
-    area: '',
-    landmark: '',
-    city: 'Bengaluru',
-    district: 'Bengaluru Urban',
-    state: 'Karnataka',
-    country: 'India',
-    pincode: '',
-    isDefault: false,
-  });
+  const [editingAddr, setEditingAddr] = useState(null);
 
   const [orders, setOrders] = useState([]);
   const [customRequests, setCustomRequests] = useState([]);
@@ -78,11 +70,6 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
   useEffect(() => {
     if (user) {
       setProfileForm({ name: user.name || '', phone: user.phone || '' });
-      setAddrForm((prev) => ({
-        ...prev,
-        fullName: prev.fullName || user.name || '',
-        phone: prev.phone || user.phone || '',
-      }));
     }
   }, [user]);
 
@@ -126,22 +113,29 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
     }
   };
 
-  const handleAddAddress = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await authAPI.createAddress(addrForm);
-      setAddresses((prev) => [res.address, ...prev]);
-      setShowAddAddr(false);
+  const handleSaveAddress = async (payload) => {
+    if (editingAddr) {
+      await authAPI.updateAddress(editingAddr.id, payload);
+      showToast('Address updated!', 'success');
+    } else {
+      await authAPI.createAddress(payload);
       showToast('Karnataka address saved!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
     }
+    setEditingAddr(null);
+    setShowAddAddr(false);
+    await loadTabData();
+  };
+
+  const handleSetDefaultAddress = async (id) => {
+    await authAPI.setDefaultAddress(id);
+    showToast('Default delivery address updated!', 'success');
+    await loadTabData();
   };
 
   const handleDeleteAddress = async (id) => {
     await authAPI.deleteAddress(id);
-    setAddresses((prev) => prev.filter((a) => a.id !== id));
     showToast('Address removed', 'info');
+    await loadTabData();
   };
 
   const handleCancelOrder = async (orderId) => {
@@ -275,58 +269,97 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setShowAddAddr((s) => !s)}
+                    onClick={() => {
+                      setEditingAddr(null);
+                      setShowAddAddr((s) => !s);
+                    }}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#9277B7] text-[#FFFEFC] text-xs font-medium"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add Address
+                    <Plus className="w-3.5 h-3.5" /> {showAddAddr ? 'Close Form' : 'Add Address'}
                   </button>
                 </div>
 
                 {showAddAddr && (
-                  <form
-                    onSubmit={handleAddAddress}
-                    className="p-5 rounded-2xl bg-[#F8F3EA]/70 border border-[#E7D8C5] grid grid-cols-1 sm:grid-cols-2 gap-3"
-                  >
-                    <input required placeholder="Full Name" value={addrForm.fullName} onChange={(e) => setAddrForm({ ...addrForm, fullName: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required maxLength={10} placeholder="10-digit Mobile" value={addrForm.phone} onChange={(e) => setAddrForm({ ...addrForm, phone: e.target.value.replace(/\D/g, '') })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required placeholder="House/Flat No." value={addrForm.houseFlat} onChange={(e) => setAddrForm({ ...addrForm, houseFlat: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required placeholder="Street" value={addrForm.street} onChange={(e) => setAddrForm({ ...addrForm, street: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required placeholder="Area / Locality" value={addrForm.area} onChange={(e) => setAddrForm({ ...addrForm, area: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input placeholder="Landmark (optional)" value={addrForm.landmark} onChange={(e) => setAddrForm({ ...addrForm, landmark: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required placeholder="City (e.g., Bengaluru, Mysuru)" value={addrForm.city} onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required placeholder="District" value={addrForm.district} onChange={(e) => setAddrForm({ ...addrForm, district: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required value={addrForm.state} onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <input required maxLength={6} placeholder="Karnataka PIN Code" value={addrForm.pincode} onChange={(e) => setAddrForm({ ...addrForm, pincode: e.target.value.replace(/\D/g, '') })} className="px-3.5 py-2.5 rounded-xl border border-[#E7D8C5] bg-[#FFFEFC] text-xs" />
-                    <div className="sm:col-span-2 flex gap-2">
-                      <button type="submit" className="px-5 py-2 rounded-full bg-[#332C38] text-[#FFFEFC] text-xs font-medium">
-                        Verify & Save Karnataka Address
-                      </button>
-                      <button type="button" onClick={() => setShowAddAddr(false)} className="px-4 py-2 rounded-full border border-[#E7D8C5] text-xs">
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
+                  <div className="p-5 rounded-2xl bg-[#F8F3EA]/70 border border-[#E7D8C5]">
+                    <KarnatakaAddressForm
+                      initialValues={editingAddr}
+                      defaultName={user?.name || ''}
+                      defaultPhone={user?.phone || ''}
+                      submitLabel={editingAddr ? 'Update Address' : 'Verify & Save Karnataka Address'}
+                      onSubmit={handleSaveAddress}
+                      onCancel={() => {
+                        setShowAddAddr(false);
+                        setEditingAddr(null);
+                      }}
+                    />
+                  </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {addresses.map((a) => (
-                    <div key={a.id} className="p-5 rounded-2xl bg-[#FFFEFC] border border-[#E7D8C5] flex justify-between gap-3">
+                    <div
+                      key={a.id}
+                      className={`p-5 rounded-2xl bg-[#FFFEFC] border flex flex-col justify-between gap-3 ${
+                        a.isDefault ? 'border-[#9277B7]' : 'border-[#E7D8C5]'
+                      }`}
+                    >
                       <div className="text-xs space-y-1">
-                        <p className="font-semibold text-sm text-[#332C38]">{a.fullName}</p>
-                        <p className="text-[#887F8E]">{a.houseFlat}, {a.street}, {a.area}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-sm text-[#332C38]">{a.fullName}</p>
+                            <span className="px-2 py-0.5 rounded-full bg-[#F8F3EA] border border-[#E7D8C5] text-[10px] font-semibold text-[#6B4E94]">
+                              {a.addressType || 'HOME'}
+                            </span>
+                          </div>
+                          {a.isDefault && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#B89A65]">
+                              <Star className="w-3 h-3 fill-current" /> Default
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[#887F8E]">
+                          {a.houseFlat}, {a.street}, {a.area}
+                          {a.landmark ? `, Near ${a.landmark}` : ''}
+                        </p>
                         <p className="text-[#332C38] font-medium">
                           {a.city}, {a.district}, Karnataka — {a.pincode}
                         </p>
                         <p className="text-[#887F8E]">Phone: {a.phone}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAddress(a.id)}
-                        className="text-[#887F8E] hover:text-rose-600 h-fit p-1"
-                        aria-label="Delete address"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="pt-2 border-t border-[#F8F3EA] flex items-center justify-between text-xs">
+                        {!a.isDefault ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefaultAddress(a.id)}
+                            className="text-[#9277B7] font-medium hover:underline"
+                          >
+                            Set as Default
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-[#887F8E]">Primary shipping address</span>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingAddr(a);
+                              setShowAddAddr(true);
+                            }}
+                            className="p-1 text-[#887F8E] hover:text-[#9277B7]"
+                            aria-label="Edit address"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddress(a.id)}
+                            className="p-1 text-[#887F8E] hover:text-rose-600"
+                            aria-label="Delete address"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   ))}
                   {addresses.length === 0 && (
@@ -412,8 +445,14 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
                           ))}
                         </div>
 
-                        {['PENDING', 'CONFIRMED'].includes(ord.status) && (
-                          <div className="pt-2 flex justify-end">
+                        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F8F3EA]">
+                          <Link
+                            to={`/account/orders/${ord.id}`}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#9277B7] text-[#FFFEFC] text-xs font-medium hover:bg-[#7A5DA0]"
+                          >
+                            Track Order Timeline <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                          {['PENDING', 'ORDER_PLACED', 'CONFIRMED'].includes(ord.status) && (
                             <button
                               type="button"
                               onClick={() => handleCancelOrder(ord.id)}
@@ -421,8 +460,8 @@ export default function CustomerDashboardPage({ initialTab = 'profile' }) {
                             >
                               Cancel Order
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     );
                   })

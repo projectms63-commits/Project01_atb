@@ -64,25 +64,21 @@ export function AboutPage() {
 export function ContactPage() {
   const [pincodes, setPincodes] = useState([]);
   const [zones, setZones] = useState([]);
+  const [summary, setSummary] = useState(null);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     shippingAPI
-      .getServiceablePincodes()
+      .getServiceablePincodes({ search: search.trim() || undefined, limit: 60 })
       .then((res) => {
         setPincodes(res.pincodes || []);
         setZones(res.zones || []);
+        setSummary(res.summary || null);
       })
       .catch(() => {});
-  }, []);
+  }, [search]);
 
-  const filtered = pincodes.filter(
-    (p) =>
-      !search.trim() ||
-      p.pincode.includes(search.trim()) ||
-      p.city.toLowerCase().includes(search.trim().toLowerCase()) ||
-      p.district.toLowerCase().includes(search.trim().toLowerCase())
-  );
+  const filtered = pincodes;
 
   return (
     <div className="bg-[#FFFEFC] min-h-screen pb-20">

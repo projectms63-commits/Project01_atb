@@ -21,22 +21,32 @@ const loginSchema = z.object({
 });
 
 const addressSchema = z.object({
-  fullName: z.string().trim().min(2).max(80),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(80),
+  phone: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine((v) => /^[6-9]\d{9}$/.test(v), 'Enter a valid 10-digit Indian mobile number'),
   houseFlat: z.string().trim().min(1, 'House/Flat number is required').max(120),
   street: z.string().trim().min(2, 'Street is required').max(160),
   area: z.string().trim().min(2, 'Area/Locality is required').max(120),
-  landmark: z.string().trim().max(120).optional().or(z.literal('')),
+  landmark: z.string().trim().max(120).optional().or(z.literal('')).default(''),
   city: z.string().trim().min(2, 'City is required').max(80),
   district: z.string().trim().min(2, 'District is required').max(80),
   state: z.string().trim().min(2).max(60).default('Karnataka'),
   country: z.string().trim().default('India'),
-  pincode: z.string().trim().regex(/^\d{6}$/, 'PIN code must be exactly 6 digits'),
+  pincode: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine((v) => /^\d{6}$/.test(v), 'PIN code must be exactly 6 digits'),
+  addressType: z.enum(['HOME', 'WORK', 'OTHER']).optional().default('HOME'),
   isDefault: z.boolean().optional().default(false),
 });
 
 const shippingValidateSchema = z.object({
-  pincode: z.string().trim().regex(/^\d{6}$/, 'PIN code must be exactly 6 digits'),
+  pincode: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine((v) => /^\d{6}$/.test(v), 'PIN code must be exactly 6 digits'),
   state: z.string().trim().optional(),
   subtotal: z.number().min(0).optional().default(0),
 });

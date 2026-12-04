@@ -27,15 +27,28 @@ enum InventoryMovementType {
   RELEASE
 }
 
+enum AddressType {
+  HOME
+  WORK
+  OTHER
+}
+
 enum OrderStatus {
   PENDING
+  ORDER_PLACED
   CONFIRMED
   PROCESSING
   IN_PRODUCTION
   QUALITY_CHECK
+  PACKED
+  SHIPPED
   DISPATCHED
+  OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
+  RETURN_REQUESTED
+  RETURNED
+  REFUNDED
 }
 
 enum PaymentStatus {
@@ -91,25 +104,26 @@ model User {
 }
 
 model Address {
-  id        String   @id @default(uuid())
-  userId    String
-  fullName  String
-  phone     String
-  houseFlat String
-  street    String
-  area      String
-  landmark  String?
-  city      String
-  district  String
-  state     String   @default("Karnataka")
-  country   String   @default("India")
-  pincode   String
-  isDefault Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String      @id @default(uuid())
+  userId      String
+  fullName    String
+  phone       String
+  houseFlat   String
+  street      String
+  area        String
+  landmark    String?
+  city        String
+  district    String
+  state       String      @default("Karnataka")
+  country     String      @default("India")
+  pincode     String
+  addressType AddressType @default(HOME)
+  isDefault   Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orders    Order[]
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders      Order[]
 
   @@index([userId])
   @@index([pincode])
@@ -286,6 +300,7 @@ model Order {
   paymentStatus        PaymentStatus @default(PENDING)
   paymentMethod        PaymentMethod @default(UPI_SIMULATED)
   customRequestMongoId String?
+  hasCustomItems       Boolean       @default(false)
   dispatchCourier      String?
   trackingNumber       String?
   estimatedDelivery    String?
@@ -293,17 +308,33 @@ model Order {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  user                 User                @relation(fields: [userId], references: [id])
-  address              Address?            @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  user                 User                 @relation(fields: [userId], references: [id])
+  address              Address?             @relation(fields: [addressId], references: [id], onDelete: SetNull)
   items                OrderItem[]
   payments             Payment[]
   inventoryMovements   InventoryMovement[]
+  statusHistory        OrderStatusHistory[]
 
   @@index([userId])
   @@index([orderNumber])
   @@index([status])
   @@index([paymentStatus])
   @@index([createdAt])
+}
+
+model OrderStatusHistory {
+  id             String       @id @default(uuid())
+  orderId        String
+  previousStatus OrderStatus?
+  newStatus      OrderStatus
+  remarks        String?
+  updatedBy      String?
+  updatedByRole  String       @default("SYSTEM")
+  createdAt      DateTime     @default(now())
+
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
 }
 
 model OrderItem {
@@ -424,24 +455,45 @@ model ShippingZone {
 }
 
 model ServiceablePincode {
-  id                  String       @id @default(uuid())
-  pincode             String       @unique
-  city                String
-  district            String
-  state               String       @default("Karnataka")
-  zoneId              String
-  shippingFeeOverride Int?
-  estimatedDaysMin    Int?
-  estimatedDaysMax    Int?
-  isActive            Boolean      @default(true)
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
+  id                    String       @id @default(uuid())
+  pincode               String       @unique
+  city                  String
+  area                  String?
+  district              String
+  state                 String       @default("Karnataka")
+  country               String       @default("India")
+  zoneId                String
+  isServiceable         Boolean      @default(true)
+  deliveryCharge        Int?
+  shippingFeeOverride   Int?
+  estimatedDaysMin      Int?
+  estimatedDaysMax      Int?
+  estimatedDeliveryDays String?
+  isActive              Boolean      @default(true)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
 
-  zone                ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  zone                  ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
 
   @@index([pincode])
   @@index([city])
   @@index([district])
+  @@index([isServiceable])
+}
+
+model ServiceablePincodeAudit {
+  id              String   @id @default(uuid())
+  pincodeId       String?
+  pincode         String
+  action          String
+  previousValue   Json?
+  newValue        Json?
+  performedById   String?
+  performedByName String?
+  createdAt       DateTime @default(now())
+
+  @@index([pincode])
+  @@index([createdAt])
 }
 
 model StoreSettings {

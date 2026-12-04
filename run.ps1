@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     One-command launcher for ARCHITHA Thread Bangles (PostgreSQL + MongoDB + Express API + React/Vite Client).
 
