@@ -4,6 +4,8 @@
   "private": true,
   "description": "ARCHITHA Thread Bangles — Premium South Indian Handmade Thread Bangles E-Commerce Platform",
   "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1",
+    "start:seed": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1 -Seed",
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
