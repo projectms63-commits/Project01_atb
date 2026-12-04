@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lavender: #B9A3D6;
+  --color-lavender-deep: #9277B7;
+  --color-lavender-soft: #EFEAF7;
+  --color-sand: #E7D8C5;
+  --color-cream: #F8F3EA;
+  --color-warm-white: #FFFEFC;
+  --color-ink: #332C38;
+  --color-muted: #887F8E;
+  --color-gold: #B89A65;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  --architha-lavender: #B9A3D6;
+  --architha-deep-lavender: #9277B7;
+  --architha-sand: #E7D8C5;
+  --architha-cream: #F8F3EA;
+  --architha-warm-white: #FFFEFC;
+  --architha-dark: #332C38;
+  --architha-muted: #887F8E;
+  --architha-gold: #B89A65;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: "Poppins", sans-serif;
+  color: var(--architha-dark);
+  background-color: var(--architha-warm-white);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* Subtle mulberry silk weave background accent */
+.silk-weave-bg {
+  background-color: #F8F3EA;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(184, 154, 101, 0.04) 0px,
+      rgba(184, 154, 101, 0.04) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(146, 119, 183, 0.035) 0px,
+      rgba(146, 119, 183, 0.035) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+}
+
+.lavender-mist-bg {
+  background-color: #F5F1FA;
+  background-image: radial-gradient(circle at 20% 20%, rgba(185, 163, 214, 0.18), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(231, 216, 197, 0.28), transparent 55%);
+}
+
+/* Refined focus ring */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #9277B7;
+  outline-offset: 2px;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F8F3EA;
+}
+::-webkit-scrollbar-thumb {
+  background: #C9B9DE;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9277B7;
+}

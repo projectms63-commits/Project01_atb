@@ -1,0 +1,488 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum ProductType {
+  READY_MADE
+  MADE_TO_ORDER
+  CUSTOMISED
+}
+
+enum InventoryMovementType {
+  STOCK_IN
+  SALE
+  RETURN
+  ADJUSTMENT
+  RESERVATION
+  RELEASE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  IN_PRODUCTION
+  QUALITY_CHECK
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI_SIMULATED
+  CARD_SIMULATED
+  COD
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT
+}
+
+enum NotificationType {
+  ORDER
+  CUSTOM_DESIGN
+  PAYMENT
+  SYSTEM
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  name                 String
+  email                String    @unique
+  phone                String?
+  passwordHash         String
+  role                 Role      @default(CUSTOMER)
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  isActive             Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  addresses            Address[]
+  cart                 Cart?
+  orders               Order[]
+  payments             Payment[]
+  wishlistItems        Wishlist[]
+  reviews              Review[]
+  notifications        Notification[]
+  inventoryMovements   InventoryMovement[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  fullName  String
+  phone     String
+  houseFlat String
+  street    String
+  area      String
+  landmark  String?
+  city      String
+  district  String
+  state     String   @default("Karnataka")
+  country   String   @default("India")
+  pincode   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+
+  @@index([userId])
+  @@index([pincode])
+}
+
+model Category {
+  id           String    @id @default(uuid())
+  name         String    @unique
+  slug         String    @unique
+  description  String
+  imageUrl     String?
+  displayOrder Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  products     Product[]
+
+  @@index([slug])
+  @@index([displayOrder])
+}
+
+model Product {
+  id               String      @id @default(uuid())
+  name             String      @unique
+  slug             String      @unique
+  sku              String      @unique
+  categoryId       String
+  description      String
+  shortDescription String?
+  price            Int
+  discountPrice    Int?
+  images           String[]
+  productType      ProductType @default(READY_MADE)
+  threadColors     String[]
+  materials        String[]
+  stoneDetails     String?
+  availableSizes   String[]
+  isCustomizable   Boolean     @default(false)
+  productionDays   Int         @default(2)
+  isFeatured       Boolean     @default(false)
+  isBestSeller     Boolean     @default(false)
+  isActive         Boolean     @default(true)
+  tags             String[]
+  ratingAvg        Float       @default(0)
+  reviewCount      Int         @default(0)
+  mongoSpecId      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  category           Category            @relation(fields: [categoryId], references: [id])
+  variants           ProductVariant[]
+  inventory          Inventory[]
+  inventoryMovements InventoryMovement[]
+  cartItems          CartItem[]
+  orderItems         OrderItem[]
+  wishlistItems      Wishlist[]
+  reviews            Review[]
+
+  @@index([categoryId])
+  @@index([slug])
+  @@index([productType])
+  @@index([isFeatured])
+  @@index([isBestSeller])
+  @@index([price])
+}
+
+model ProductVariant {
+  id            String   @id @default(uuid())
+  productId     String
+  size          String
+  color         String
+  sku           String   @unique
+  priceOverride Int?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory     Inventory?
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+
+  @@unique([productId, size, color])
+  @@index([productId])
+}
+
+model Inventory {
+  id                String   @id @default(uuid())
+  productId         String
+  variantId         String?  @unique
+  stockQuantity     Int      @default(0)
+  reservedQuantity  Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  updatedAt         DateTime @updatedAt
+
+  product           Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant           ProductVariant?     @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  movements         InventoryMovement[]
+
+  @@index([productId])
+  @@index([stockQuantity])
+}
+
+model InventoryMovement {
+  id               String                @id @default(uuid())
+  inventoryId      String
+  productId        String
+  orderId          String?
+  type             InventoryMovementType
+  quantityChange   Int
+  previousQuantity Int
+  newQuantity      Int
+  reason           String?
+  performedById    String?
+  createdAt        DateTime              @default(now())
+
+  inventory        Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  product          Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order            Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  performedBy      User?     @relation(fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([inventoryId])
+  @@index([productId])
+  @@index([orderId])
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  userId    String     @unique
+  couponId  String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon    Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items     CartItem[]
+}
+
+model CartItem {
+  id                   String   @id @default(uuid())
+  cartId               String
+  productId            String
+  variantId            String?
+  size                 String   @default("2.4")
+  quantity             Int      @default(1)
+  customConfigMongoId  String?
+  customizationSummary Json?
+  extraPrice           Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  cart                 Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product              Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant              ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([cartId])
+  @@index([productId])
+}
+
+model Order {
+  id                   String        @id @default(uuid())
+  orderNumber          String        @unique
+  userId               String
+  addressId            String?
+  addressSnapshot      Json
+  subtotal             Int
+  discountAmount       Int           @default(0)
+  shippingFee          Int           @default(0)
+  taxAmount            Int           @default(0)
+  totalAmount          Int
+  couponCode           String?
+  status               OrderStatus   @default(PENDING)
+  paymentStatus        PaymentStatus @default(PENDING)
+  paymentMethod        PaymentMethod @default(UPI_SIMULATED)
+  customRequestMongoId String?
+  dispatchCourier      String?
+  trackingNumber       String?
+  estimatedDelivery    String?
+  notes                String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  user                 User                @relation(fields: [userId], references: [id])
+  address              Address?            @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items                OrderItem[]
+  payments             Payment[]
+  inventoryMovements   InventoryMovement[]
+
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                    String      @id @default(uuid())
+  orderId               String
+  productId             String?
+  variantId             String?
+  productNameSnapshot   String
+  skuSnapshot           String
+  imageSnapshot         String?
+  size                  String
+  quantity              Int
+  unitPrice             Int
+  extraPrice            Int         @default(0)
+  lineTotal             Int
+  productType           ProductType @default(READY_MADE)
+  customConfigMongoId   String?
+  customizationSnapshot Json?
+
+  order                 Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product               Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant               ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  orderId        String?
+  idempotencyKey String        @unique
+  transactionId  String        @unique
+  userId         String
+  method         PaymentMethod
+  scenario       String        @default("SUCCESS")
+  status         PaymentStatus @default(PENDING)
+  amount         Int
+  currency       String        @default("INR")
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order          Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  user           User          @relation(fields: [userId], references: [id])
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([transactionId])
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Coupon {
+  id                String       @id @default(uuid())
+  code              String       @unique
+  description       String?
+  discountType      DiscountType
+  discountValue     Int
+  minOrderAmount    Int          @default(0)
+  maxDiscountAmount Int?
+  usageLimit        Int?
+  usedCount         Int          @default(0)
+  isActive          Boolean      @default(true)
+  validFrom         DateTime     @default(now())
+  validUntil        DateTime
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  carts             Cart[]
+
+  @@index([code])
+}
+
+model Review {
+  id                 String   @id @default(uuid())
+  userId             String
+  productId          String
+  rating             Int
+  title              String?
+  comment            String
+  isVerifiedPurchase Boolean  @default(false)
+  isApproved         Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@index([rating])
+}
+
+model ShippingZone {
+  id                    String               @id @default(uuid())
+  name                  String               @unique
+  state                 String               @default("Karnataka")
+  baseShippingFee       Int                  @default(79)
+  freeShippingThreshold Int                  @default(1499)
+  estimatedDaysMin      Int                  @default(2)
+  estimatedDaysMax      Int                  @default(5)
+  isActive              Boolean              @default(true)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  pincodes              ServiceablePincode[]
+}
+
+model ServiceablePincode {
+  id                  String       @id @default(uuid())
+  pincode             String       @unique
+  city                String
+  district            String
+  state               String       @default("Karnataka")
+  zoneId              String
+  shippingFeeOverride Int?
+  estimatedDaysMin    Int?
+  estimatedDaysMax    Int?
+  isActive            Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  zone                ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@index([pincode])
+  @@index([city])
+  @@index([district])
+}
+
+model StoreSettings {
+  id              String   @id @default("default")
+  businessName    String   @default("ARCHITHA THREAD BANGLES")
+  tagline         String   @default("South Indian Handmade Thread Bangles")
+  location        String   @default("Bengaluru, Karnataka, India")
+  phone           String   @default("9035023606")
+  email           String   @default("care@archithabangles.in")
+  instagramHandle String   @default("@architha_thread_bangles")
+  logoUrl         String?
+  heroBanners     Json?
+  shippingPolicy  String
+  returnPolicy    String
+  privacyPolicy   String
+  termsConditions String
+  taxRatePercent  Float    @default(0)
+  currency        String   @default("INR")
+  availableSizes  String[] @default(["2.2", "2.4", "2.6", "2.8", "2.10"])
+  updatedAt       DateTime @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  isRead    Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,20 @@
+{
+  "name": "architha-thread-bangles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ARCHITHA Thread Bangles — Premium South Indian Handmade Thread Bangles E-Commerce Platform",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "prisma:generate": "npm --prefix server run prisma:generate",
+    "prisma:migrate": "npm --prefix server run prisma:migrate",
+    "seed": "npm --prefix server run seed",
+    "test:backend": "npm --prefix server test",
+    "test:e2e": "npx playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
